@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0e0f12">
+<!-- 地圖與活動表共用同一份 App 設定：加到主畫面只會有一個 App，兩頁用底部的圓鈕互相切換 -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="機研社">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org">
 <link rel="preconnect" href="https://script.google.com" crossorigin>
@@ -58,8 +62,8 @@
   .btn.ghost { background: transparent; color: var(--text); border-color: var(--line); font-weight: 500; }
 
   /* 浮動玻璃導覽列：半透明底加模糊、內側高光、彈性滑動的指示膠囊 */
-  nav { position: fixed; z-index: 1200; inset-inline: 0; inset-block-end: var(--nav-gap); display: flex; justify-content: center; pointer-events: none; }
-  .glass, #sheet, .legend, .shop-label {
+  nav { position: fixed; z-index: 1200; inset-inline: 0; inset-block-end: var(--nav-gap); display: flex; justify-content: center; gap: 8px; pointer-events: none; --jump: var(--nav-h); }
+  .glass, .jump, #sheet, .legend, .shop-label {
     --glass-a: .4;
     background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0) 55%), rgba(24, 26, 31, var(--glass-a));
     -webkit-backdrop-filter: blur(1px) saturate(180%); backdrop-filter: blur(1px) saturate(180%);
@@ -67,9 +71,14 @@
     box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.06), 0 8px 24px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.25);
   }
   #sheet, .shop-label { --glass-a: .78; -webkit-backdrop-filter: blur(3px) saturate(180%); backdrop-filter: blur(3px) saturate(180%); }
-  .glass { pointer-events: auto; position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; inline-size: min(200px, calc(100% - 32px)); padding: 4px; border-radius: 999px; }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass, #sheet, .legend, .shop-label { background: var(--panel); } }
-  @media (prefers-reduced-transparency: reduce) { .glass, #sheet, .legend, .shop-label { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  .glass { pointer-events: auto; position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; inline-size: min(200px, calc(100% - 32px - var(--jump) - 8px)); padding: 4px; border-radius: 999px; }
+  /* 底部的圓鈕：切到另一頁（地圖 ↔ 活動表），和篩選列同一套玻璃 */
+  .jump { pointer-events: auto; flex: none; display: grid; place-items: center; inline-size: var(--jump); block-size: var(--jump); border-radius: 999px; color: rgba(255,255,255,.78); }
+  .jump svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .jump:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  @media (hover: hover) { .jump:hover { color: #fff; } }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass, .jump, #sheet, .legend, .shop-label { background: var(--panel); } }
+  @media (prefers-reduced-transparency: reduce) { .glass, .jump, #sheet, .legend, .shop-label { background: var(--panel); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   .glass a {
     position: relative; min-block-size: 44px; min-inline-size: 44px; padding: 0; border-radius: 999px; scale: 1;
     color: rgba(255,255,255,.78); font-size: 12px; font-weight: 600; text-decoration: none;
@@ -97,7 +106,7 @@
     .glass a:active { scale: .94; }
   }
   @media (forced-colors: active) {
-    .glass, #sheet, .legend, .shop-label { border: 1px solid CanvasText; background: Canvas; }
+    .glass, .jump, #sheet, .legend, .shop-label { border: 1px solid CanvasText; background: Canvas; }
     .glass::before { border: 2px solid Highlight; background: none; box-shadow: none; }
   }
   /* 導覽列浮在地圖上，其他元件要讓開 */
@@ -106,7 +115,7 @@
   /* 寬螢幕（電腦、橫放的平板）：左邊列表、右邊地圖並排，不需要導覽列、平移與彈窗；手機與窄螢幕完全不受影響 */
   @media (min-width: 900px) {
     :root { --nav-space: 12px; --list-w: min(380px, 42vw); }
-    nav, #sheet { display: none !important; }
+    nav .glass, #sheet { display: none !important; } /* 地圖／列表並排就不用切換列，只留切到活動表的圓鈕 */
     /* 地圖鋪滿整個畫面，列表是浮在地圖左邊的玻璃面板（背景模糊 5px），所以兩個放在同一格 */
     #stage { display: grid; }
     #map, #list { grid-area: 1 / 1; position: relative; inset: auto; translate: none !important; opacity: 1 !important; visibility: visible !important; transition: none !important; }
@@ -229,6 +238,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span class="visually-hidden">列表</span>
     </a>
   </div>
+  <a class="jump" href="schedule.html" aria-label="活動時間表" title="活動時間表"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></a>
 </nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
